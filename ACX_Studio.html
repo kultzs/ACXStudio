@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- iOS Home Screen & Safe Area Meta Tags -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ACX Studio" />
+  <meta name="theme-color" content="#070914" />
+  <title>ACX Studio</title>
+
+  <style>
+    /* =========================================
+       DESIGN TOKENS & RESET
+       ========================================= */
+    :root {
+      --bg-base: #060813;
+      --text-primary: rgba(255, 255, 255, 0.96);
+      --text-secondary: rgba(255, 255, 255, 0.68);
+      --text-muted: rgba(255, 255, 255, 0.45);
+      --glass-bg: rgba(255, 255, 255, 0.09);
+      --glass-bg-strong: rgba(255, 255, 255, 0.14);
+      --glass-bg-active: rgba(255, 255, 255, 0.22);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-highlight: rgba(255, 255, 255, 0.46);
+      --glass-shadow-low: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #5ce1e6;
+      --accent-indigo: #7c8cff;
+      --accent-violet: #b975ff;
+      --danger: #ff6b81;
+      --success: #5cf2a4;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* =========================================
+       AMBIENT DRIFTING MESH BACKGROUND
+       ========================================= */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 20% 20%, #0d1330 0%, #060813 65%);
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.58;
+      will-change: transform;
+      animation: drift 22s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 72vw;
+      height: 72vw;
+      max-width: 520px;
+      max-height: 520px;
+      background: radial-gradient(circle, #3f5efb 0%, rgba(63, 94, 251, 0) 70%);
+      top: -12%;
+      left: -15%;
+      animation-duration: 24s;
+    }
+
+    .orb-2 {
+      width: 68vw;
+      height: 68vw;
+      max-width: 480px;
+      max-height: 480px;
+      background: radial-gradient(circle, #9d4edd 0%, rgba(157, 78, 221, 0) 70%);
+      top: 28%;
+      right: -20%;
+      animation-duration: 28s;
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: 65vw;
+      height: 65vw;
+      max-width: 460px;
+      max-height: 460px;
+      background: radial-gradient(circle, #00d2ff 0%, rgba(0, 210, 255, 0) 72%);
+      bottom: -14%;
+      left: 10%;
+      opacity: 0.42;
+      animation-duration: 26s;
+      animation-delay: -12s;
+    }
+
+    .orb-4 {
+      width: 50vw;
+      height: 50vw;
+      max-width: 340px;
+      max-height: 340px;
+      background: radial-gradient(circle, #4834d4 0%, rgba(72, 52, 212, 0) 70%);
+      bottom: 22%;
+      left: 42%;
+      opacity: 0.35;
+      animation-duration: 32s;
+    }
+
+    @keyframes drift {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      50%  { transform: translate3d(6vw, -5vh, 0) scale(1.08); }
+      100% { transform: translate3d(-5vw, 6vh, 0) scale(0.95); }
+    }
+
+    /* =========================================
+       LIQUID GLASS PRIMITIVES
+       ========================================= */
+    .glass {
+      position: relative;
+      background: linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.06) 100%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 var(--glass-shadow-low),
+        0 14px 36px rgba(0, 0, 0, 0.36);
+      overflow: hidden;
+    }
+
+    .glass-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.07) 100%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 10px 26px rgba(0, 0, 0, 0.28);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .glass-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.04) 36%, transparent 62%);
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity 0.18s ease;
+    }
+
+    .glass-btn:active:not(:disabled) {
+      transform: scale(0.96);
+      background: linear-gradient(145deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.12) 100%);
+    }
+
+    .glass-btn:active:not(:disabled)::before {
+      opacity: 1;
+    }
+
+    .glass-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    .glass-btn.accent-cyan {
+      border-color: rgba(92, 225, 230, 0.45);
+      background: linear-gradient(145deg, rgba(92,225,230,0.28) 0%, rgba(63,94,251,0.16) 100%);
+    }
+
+    .glass-btn.accent-violet {
+      border-color: rgba(185, 117, 255, 0.45);
+      background: linear-gradient(145deg, rgba(185,117,255,0.26) 0%, rgba(124,140,255,0.14) 100%);
+    }
+
+    .glass-btn.accent-success {
+      border-color: rgba(92, 242, 164, 0.48);
+      background: linear-gradient(145deg, rgba(92,242,164,0.28) 0%, rgba(0,210,160,0.14) 100%);
+    }
+
+    .glass-btn.accent-danger {
+      border-color: rgba(255, 107, 129, 0.48);
+      background: linear-gradient(145deg, rgba(255,107,129,0.28) 0%, rgba(255,60,90,0.14) 100%);
+    }
+
+    /* =========================================
+       APP SHELL & VIEWS
+       ========================================= */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 10px) calc(16px + var(--safe-right)) calc(var(--safe-bottom) + 10px) calc(16px + var(--safe-left));
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      animation: fadeSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================
+       MAIN MENU VIEW
+       ========================================= */
+    .menu-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #c8dcff 55%, #8ef5f8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .file-count-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .primary-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-shrink: 0;
+    }
+
+    .action-card-btn {
+      flex-direction: column;
+      padding: 16px 8px;
+      border-radius: 24px;
+      gap: 8px;
+      min-height: 92px;
+    }
+
+    .action-card-btn .icon-wrap {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 18px;
+    }
+
+    .action-card-btn span {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .action-card-btn.is-active {
+      border-color: rgba(92, 225, 230, 0.65);
+      background: linear-gradient(145deg, rgba(92,225,230,0.32) 0%, rgba(124,140,255,0.22) 100%);
+    }
+
+    .section-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px 10px;
+      flex-shrink: 0;
+    }
+
+    .section-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .ios-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    .files-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 2px 2px 100px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .files-scroll::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+    }
+
+    .file-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 22px;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .file-card:active {
+      transform: scale(0.98);
+    }
+
+    .file-card.selected {
+      border-color: rgba(92, 225, 230, 0.72);
+      background: linear-gradient(135deg, rgba(92,225,230,0.20) 0%, rgba(124,140,255,0.14) 100%);
+    }
+
+    .file-card.dragging {
+      opacity: 0.55;
+      transform: scale(0.97);
+    }
+
+    .file-checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      background: rgba(255, 255, 255, 0.08);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: #060813;
+      transition: all 0.16s ease;
+    }
+
+    body.select-mode .file-checkbox {
+      display: flex;
+    }
+
+    .file-card.selected .file-checkbox {
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(92, 225, 230, 0.55);
+    }
+
+    .file-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, rgba(124,140,255,0.28), rgba(92,225,230,0.18));
+      border: 1px solid rgba(255,255,255,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .file-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-name {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-preview {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: var(--font-mono);
+    }
+
+    .file-stats {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .drag-grip {
+      font-size: 16px;
+      color: var(--text-muted);
+      padding-left: 4px;
+      flex-shrink: 0;
+      letter-spacing: -1px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      border-radius: 26px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Floating Selection Action Bar */
+    .selection-bar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--safe-bottom) + 14px);
+      transform: translateX(-50%) translateY(120px);
+      width: calc(100% - 28px);
+      max-width: 688px;
+      padding: 10px;
+      border-radius: 26px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .selection-bar.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sel-btn {
+      padding: 11px 6px;
+      border-radius: 18px;
+      font-size: 12px;
+      font-weight: 600;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* =========================================
+       CREATING SCREEN (EDITOR VIEW)
+       ========================================= */
+    .editor-topbar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    .filename-badge {
+      text-align: center;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .done-btn {
+      height: 42px;
+      min-width: 58px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 16px;
+    }
+
+    .copy-paste-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .cp-btn {
+      flex: 1;
+      height: 42px;
+      border-radius: 16px;
+      font-size: 14px;
+    }
+
+    .writing-space-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 26px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+
+    .writing-textarea {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      resize: none;
+      border: none;
+      outline: none;
+      background: rgba(6, 8, 19, 0.24);
+      border-radius: 22px;
+      padding: 16px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      line-height: 1.58;
+      caret-color: var(--accent-cyan);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .writing-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Writing Tools Bar */
+    .tools-dock {
+      flex-shrink: 0;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px 2px 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tools-dock::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tool-btn {
+      flex: 0 0 auto;
+      height: 46px;
+      padding: 0 15px;
+      border-radius: 18px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .editor-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 6px 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* =========================================
+       MODAL & TOAST
+       ========================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(4, 6, 14, 0.56);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.18s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      border-radius: 28px;
+      padding: 22px;
+      animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+
+    .modal-input:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(92, 225, 230, 0.18);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-actions .glass-btn {
+      height: 44px;
+      border-radius: 16px;
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 12px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      z-index: 80;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error {
+      border-color: rgba(255, 107, 129, 0.55);
+      background: linear-gradient(135deg, rgba(255,107,129,0.28), rgba(60,12,24,0.6));
+    }
+
+    .toast.success {
+      border-color: rgba(92, 242, 164, 0.5);
+      background: linear-gradient(135deg, rgba(92,242,164,0.22), rgba(10,40,30,0.6));
+    }
+
+    /* Hidden file input strictly accepting .acx */
+    #importInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient Mesh Gradient Orbs for Liquid Glass Refraction -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+  <!-- Hidden File Import Input -->
+  <input id="importInput" type="file" accept=".acx" />
+
+  <div class="app-shell">
+    <!-- =====================================
+         1. MAIN MENU VIEW
+         ===================================== -->
+    <section id="menuView" class="view active" aria-label="Main Menu">
+      <header class="menu-header">
+        <div>
+          <h1 class="brand-title">ACX Studio</h1>
+          <p class="brand-sub">Liquid Glass Instruction Workbench</p>
+        </div>
+        <div id="fileCountPill" class="file-count-pill glass">0 files</div>
+      </header>
+
+      <!-- Three Primary Liquid Glass Actions -->
+      <nav class="primary-actions" aria-label="Main Actions">
+        <button id="btnCreate" class="glass-btn action-card-btn accent-cyan" type="button">
+          <div class="icon-wrap">+</div>
+          <span>Create</span>
+        </button>
+
+        <button id="btnSelect" class="glass-btn action-card-btn" type="button">
+          <div class="icon-wrap">☑</div>
+          <span id="selectBtnLabel">Select</span>
+        </button>
+
+        <button id="btnImport" class="glass-btn action-card-btn accent-violet" type="button">
+          <div class="icon-wrap">↓</div>
+          <span>Import</span>
+        </button>
+      </nav>
+
+      <div class="section-label-row">
+        <span class="section-label">Saved .acx Files</span>
+        <span class="ios-hint">Drag out or use Share on iOS</span>
+      </div>
+
+      <!-- Saved Files List -->
+      <div id="filesList" class="files-scroll" aria-live="polite"></div>
+    </section>
+
+    <!-- =====================================
+         2. CREATING SCREEN (EDITOR VIEW)
+         ===================================== -->
+    <section id="editorView" class="view" aria-label="ACX Editor">
+      <!-- Top Bar: Back | Filename | Done Checkmark (above Paste) -->
+      <div class="editor-topbar">
+        <button id="btnBack" class="glass-btn pill-btn" type="button" aria-label="Back to Main Menu">
+          ‹ Menu
+        </button>
+        <div id="editorFilename" class="filename-badge glass">Untitled.acx</div>
+        <button id="btnDone" class="glass-btn done-btn accent-success" type="button" aria-label="Done and Save">
+          ✔️
+        </button>
+      </div>
+
+      <!-- Copy (Left) & Paste (Right) directly above Writing Space -->
+      <div class="copy-paste-row">
+        <button id="btnCopy" class="glass-btn cp-btn" type="button">Copy</button>
+        <button id="btnPaste" class="glass-btn cp-btn" type="button">Paste</button>
+      </div>
+
+      <!-- Rounded Liquid Glass Writing Space -->
+      <div class="writing-space-wrap glass">
+        <textarea
+          id="editorTextarea"
+          class="writing-textarea"
+          placeholder="Start writing your .acx instructions..."
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="off"
+        ></textarea>
+      </div>
+
+      <!-- Writing Tools Dock directly below Writing Space -->
+      <div class="tools-dock" role="toolbar" aria-label="ACX Writing Tools">
+        <button class="glass-btn tool-btn" type="button" data-tool="emdash">—</button>
+        <button class="glass-btn tool-btn accent-cyan" type="button" data-tool="section">—SECTION—</button>
+        <button class="glass-btn tool-btn" type="button" data-tool="divider">———</button>
+        <button class="glass-btn tool-btn" type="button" data-tool="instruction">- INSTRUCTION</button>
+        <button class="glass-btn tool-btn" type="button" data-tool="rule">* RULE</button>
+      </div>
+
+      <div class="editor-status-row">
+        <span id="sectionStatus">Sections: 0</span>
+        <span id="saveStatus">Saved locally</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Selection Action Bar -->
+  <div id="selectionBar" class="selection-bar glass" aria-label="Selected File Actions">
+    <button id="selDelete" class="glass-btn sel-btn accent-danger" type="button">
+      <span>🗑</span>
+      <span>Delete</span>
+    </button>
+    <button id="selEdit" class="glass-btn sel-btn accent-cyan" type="button">
+      <span>✎</span>
+      <span>Edit</span>
+    </button>
+    <button id="selRename" class="glass-btn sel-btn" type="button">
+      <span>Aa</span>
+      <span>Rename</span>
+    </button>
+    <button id="selShare" class="glass-btn sel-btn accent-violet" type="button">
+      <span>⇧</span>
+      <span>Export</span>
+    </button>
+  </div>
+
+  <!-- Custom Liquid Glass Modal (Create / Rename / Delete Confirm) -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card glass">
+      <h2 id="modalTitle" class="modal-title">Modal</h2>
+      <p id="modalDesc" class="modal-desc"></p>
+      <input id="modalInput" class="modal-input" type="text" placeholder="File name" autocomplete="off" />
+      <div class="modal-actions">
+        <button id="modalCancel" class="glass-btn" type="button">Cancel</button>
+        <button id="modalConfirm" class="glass-btn accent-cyan" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================
+         CONSTANTS & STATE
+         ========================================= */
+      const STORAGE_KEY = 'acx_studio_files_v1';
+      const NINETEEN_EM_DASHES = '—'.repeat(19);
+
+      let files = [];
+      let selectMode = false;
+      let selectedIds = new Set();
+      let activeFileId = null;
+      let toastTimer = null;
+      let modalHandler = null;
+      let autosaveTimer = null;
+
+      /* =========================================
+         DOM REFERENCES
+         ========================================= */
+      const menuView = document.getElementById('menuView');
+      const editorView = document.getElementById('editorView');
+      const fileCountPill = document.getElementById('fileCountPill');
+      const filesList = document.getElementById('filesList');
+      const btnCreate = document.getElementById('btnCreate');
+      const btnSelect = document.getElementById('btnSelect');
+      const selectBtnLabel = document.getElementById('selectBtnLabel');
+      const btnImport = document.getElementById('btnImport');
+      const importInput = document.getElementById('importInput');
+
+      const selectionBar = document.getElementById('selectionBar');
+      const selDelete = document.getElementById('selDelete');
+      const selEdit = document.getElementById('selEdit');
+      const selRename = document.getElementById('selRename');
+      const selShare = document.getElementById('selShare');
+
+      const btnBack = document.getElementById('btnBack');
+      const btnDone = document.getElementById('btnDone');
+      const editorFilename = document.getElementById('editorFilename');
+      const btnCopy = document.getElementById('btnCopy');
+      const btnPaste = document.getElementById('btnPaste');
+      const editorTextarea = document.getElementById('editorTextarea');
+      const sectionStatus = document.getElementById('sectionStatus');
+      const saveStatus = document.getElementById('saveStatus');
+
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalDesc = document.getElementById('modalDesc');
+      const modalInput = document.getElementById('modalInput');
+      const modalCancel = document.getElementById('modalCancel');
+      const modalConfirm = document.getElementById('modalConfirm');
+      const toastEl = document.getElementById('toast');
+
+      /* =========================================
+         HELPERS
+         ========================================= */
+      function uid() {
+        return 'acx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function normalizeAcxName(rawName) {
+        const trimmed = (rawName || '').trim().replace(/[\\/:*?"<>|]/g, '');
+        if (!trimmed) return '';
+        return trimmed.toLowerCase().endsWith('.acx') ? trimmed : `${trimmed}.acx`;
+      }
+
+      function countSectionsInText(text) {
+        const matches = (text || '').match(/^\d+\.\s—.*—/gm);
+        return matches ? matches.length : 0;
+      }
+
+      function getHighestSectionNumber(text) {
+        const regex = /^(\d+)\.\s—/gm;
+        let max = 0;
+        let m;
+        while ((m = regex.exec(text || '')) !== null) {
+          const n = parseInt(m[1], 10);
+          if (n > max) max = n;
+        }
+        return max;
+      }
+
+      function formatRelativeTime(ts) {
+        const diff = Math.max(0, Date.now() - ts);
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return 'Just now';
+        if (mins < 60) return `${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `${hrs}h ago`;
+        const days = Math.floor(hrs / 24);
+        return `${days}d ago`;
+      }
+
+      function showToast(message, type = 'normal') {
+        clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.className = `toast glass show ${type === 'error' ? 'error' : type === 'success' ? 'success' : ''}`;
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2600);
+      }
+
+      function loadFiles() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              files = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load localStorage:', err);
+        }
+
+        // Starter example file on first load
+        files = [
+          {
+            id: uid(),
+            name: 'Example.acx',
+            content:
+              `1. —CORE BEHAVIOR—\n${NINETEEN_EM_DASHES}\n\n` +
+              `- Respond concisely and stay strictly inside the requested format.\n` +
+              `* Never invent missing facts.\n` +
+              `* Preserve user formatting rules.`,
+            sectionCount: 1,
+            updatedAt: Date.now()
+          }
+        ];
+        saveFiles();
+      }
+
+      function saveFiles() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+        } catch (err) {
+          console.error('Failed to save localStorage:', err);
+          showToast('Storage full or unavailable', 'error');
+        }
+      }
+
+      function getActiveFile() {
+        return files.find(f => f.id === activeFileId) || null;
+      }
+
+      function syncEditorMeta() {
+        const file = getActiveFile();
+        if (!file) return;
+        const count = Math.max(file.sectionCount || 0, getHighestSectionNumber(editorTextarea.value));
+        sectionStatus.textContent = `Sections: ${count}`;
+      }
+
+      /* =========================================
+         MODAL CONTROLLER (No alert/confirm!)
+         ========================================= */
+      function openModal({ title, desc = '', showInput = true, inputValue = '', placeholder = '', confirmText = 'Confirm', danger = false, onConfirm }) {
+        modalTitle.textContent = title;
+        modalDesc.textContent = desc;
+        modalInput.style.display = showInput ? 'block' : 'none';
+        modalInput.value = inputValue;
+        modalInput.placeholder = placeholder;
+        modalConfirm.textContent = confirmText;
+        modalConfirm.className = `glass-btn ${danger ? 'accent-danger' : 'accent-cyan'}`;
+        modalHandler = onConfirm;
+        modalBackdrop.classList.add('open');
+
+        if (showInput) {
+          setTimeout(() => {
+            modalInput.focus();
+            const dotIdx = modalInput.value.toLowerCase().lastIndexOf('.acx');
+            if (dotIdx > 0) {
+              modalInput.setSelectionRange(0, dotIdx);
+            } else {
+              modalInput.select();
+            }
+          }, 60);
+        }
+      }
+
+      function closeModal() {
+        modalBackdrop.classList.remove('open');
+        modalHandler = null;
+      }
+
+      modalCancel.addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+      modalConfirm.addEventListener('click', () => {
+        if (typeof modalHandler === 'function') {
+          const keepOpen = modalHandler(modalInput.value);
+          if (keepOpen !== true) closeModal();
+        } else {
+          closeModal();
+        }
+      });
+      modalInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          modalConfirm.click();
+        }
+      });
+
+      /* =========================================
+         VIEW NAVIGATION
+         ========================================= */
+      function openEditor(fileId) {
+        const file = files.find(f => f.id === fileId);
+        if (!file) return;
+        activeFileId = file.id;
+        editorFilename.textContent = file.name;
+        editorTextarea.value = file.content || '';
+        saveStatus.textContent = 'Saved locally';
+        syncEditorMeta();
+
+        // Exit select mode cleanly
+        if (selectMode) toggleSelectMode(false);
+
+        menuView.classList.remove('active');
+        editorView.classList.add('active');
+        setTimeout(() => editorTextarea.focus(), 140);
+      }
+
+      function returnToMenu() {
+        persistActiveEditorContent(true);
+        editorView.classList.remove('active');
+        menuView.classList.add('active');
+        renderFiles();
+      }
+
+      function persistActiveEditorContent(showSavedLabel = false) {
+        const file = getActiveFile();
+        if (!file) return;
+        file.content = editorTextarea.value;
+        file.sectionCount = Math.max(file.sectionCount || 0, getHighestSectionNumber(file.content));
+        file.updatedAt = Date.now();
+        saveFiles();
+        syncEditorMeta();
+        if (showSavedLabel) {
+          saveStatus.textContent = 'Saved locally';
+        }
+      }
+
+      /* =========================================
+         MAIN MENU RENDERING & SELECTION
+         ========================================= */
+      function toggleSelectMode(forceState) {
+        selectMode = typeof forceState === 'boolean' ? forceState : !selectMode;
+        if (!selectMode) selectedIds.clear();
+        document.body.classList.toggle('select-mode', selectMode);
+        btnSelect.classList.toggle('is-active', selectMode);
+        selectBtnLabel.textContent = selectMode ? 'Cancel' : 'Select';
+        updateSelectionBar();
+        renderFiles();
+      }
+
+      function updateSelectionBar() {
+        const count = selectedIds.size;
+        selectionBar.classList.toggle('visible', selectMode && count > 0);
+        selEdit.disabled = count !== 1;
+        selRename.disabled = count !== 1;
+      }
+
+      function renderFiles() {
+        const count = files.length;
+        fileCountPill.textContent = `${count} ${count === 1 ? 'file' : 'files'}`;
+        filesList.innerHTML = '';
+
+        if (count === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state glass';
+          empty.textContent = 'No .acx files yet. Tap Create to start writing or Import to load an existing .acx file.';
+          filesList.appendChild(empty);
+          return;
+        }
+
+        const sorted = [...files].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+        sorted.forEach(file => {
+          const card = document.createElement('div');
+          card.className = `file-card glass ${selectedIds.has(file.id) ? 'selected' : ''}`;
+          card.setAttribute('draggable', 'true');
+          card.dataset.id = file.id;
+
+          const sections = Math.max(file.sectionCount || 0, countSectionsInText(file.content));
+          const snippet = (file.content || '').replace(/\s+/g, ' ').trim() || '(Empty .acx file)';
+
+          card.innerHTML = `
+            <div class="file-checkbox">${selectedIds.has(file.id) ? '✓' : ''}</div>
+            <div class="file-badge">.ACX</div>
+            <div class="file-meta">
+              <p class="file-name"></p>
+              <p class="file-preview"></p>
+              <div class="file-stats">
+                <span>${sections} ${sections === 1 ? 'section' : 'sections'}</span>
+                <span>•</span>
+                <span>${formatRelativeTime(file.updatedAt || Date.now())}</span>
+              </div>
+            </div>
+            <div class="drag-grip" title="Drag out to export">⋮⋮</div>
+          `;
+
+          card.querySelector('.file-name').textContent = file.name;
+          card.querySelector('.file-preview').textContent = snippet;
+
+          // Tap behavior: select when in selectMode, else open directly in Creating Screen
+          card.addEventListener('click', () => {
+            if (selectMode) {
+              if (selectedIds.has(file.id)) {
+                selectedIds.delete(file.id);
+              } else {
+                selectedIds.add(file.id);
+              }
+              updateSelectionBar();
+              renderFiles();
+            } else {
+              openEditor(file.id);
+            }
+          });
+
+          // Free Drag Out Support (Desktop / iPadOS / Supported Browsers)
+          card.addEventListener('dragstart', (e) => {
+            card.classList.add('dragging');
+            const textContent = file.content || '';
+            const safeName = normalizeAcxName(file.name) || 'file.acx';
+            const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8' });
+            const fileObj = new File([blob], safeName, { type: 'text/plain' });
+
+            // 1. Plain text fallback (works universally when dropping into AI chat inputs)
+            e.dataTransfer.setData('text/plain', textContent);
+
+            // 2. DownloadURL for desktop Chrome/Safari file drag-out
+            try {
+              const dataUrl = `data:text/plain;charset=utf-8,${encodeURIComponent(textContent)}`;
+              e.dataTransfer.setData('DownloadURL', `text/plain:${safeName}:${dataUrl}`);
+            } catch (_) {}
+
+            // 3. DataTransferItem File object where supported
+            try {
+              if (e.dataTransfer.items && typeof e.dataTransfer.items.add === 'function') {
+                e.dataTransfer.items.add(fileObj);
+              }
+            } catch (_) {}
+          });
+
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+          });
+
+          filesList.appendChild(card);
+        });
+      }
+
+      /* =========================================
+         MAIN MENU BUTTON ACTIONS
+         ========================================= */
+      btnCreate.addEventListener('click', () => {
+        openModal({
+          title: 'Create .acx File',
+          desc: 'Enter a name below. The .acx extension will be added automatically.',
+          showInput: true,
+          placeholder: 'e.g., Minefield',
+          confirmText: 'Create',
+          onConfirm: (val) => {
+            const finalName = normalizeAcxName(val);
+            if (!finalName) {
+              showToast('Please enter a file name', 'error');
+              return true;
+            }
+            const newFile = {
+              id: uid(),
+              name: finalName,
+              content: '',
+              sectionCount: 0,
+              updatedAt: Date.now()
+            };
+            files.unshift(newFile);
+            saveFiles();
+            renderFiles();
+            showToast(`Created ${finalName}`, 'success');
+            openEditor(newFile.id);
+          }
+        });
+      });
+
+      btnSelect.addEventListener('click', () => toggleSelectMode());
+
+      btnImport.addEventListener('click', () => {
+        importInput.value = '';
+        importInput.click();
+      });
+
+      importInput.addEventListener('change', (e) => {
+        const picked = e.target.files && e.target.files[0];
+        if (!picked) return;
+
+        if (!picked.name.toLowerCase().endsWith('.acx')) {
+          showToast('Only .acx files can be imported', 'error');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = typeof reader.result === 'string' ? reader.result : '';
+          const importedFile = {
+            id: uid(),
+            name: normalizeAcxName(picked.name),
+            content: text,
+            sectionCount: getHighestSectionNumber(text),
+            updatedAt: Date.now()
+          };
+          files.unshift(importedFile);
+          saveFiles();
+          renderFiles();
+          showToast(`Imported ${importedFile.name}`, 'success');
+          openEditor(importedFile.id);
+        };
+        reader.onerror = () => {
+          showToast('Could not read .acx file', 'error');
+        };
+        reader.readAsText(picked);
+      });
+
+      /* =========================================
+         FLOATING SELECTION BAR ACTIONS
+         ========================================= */
+      selDelete.addEventListener('click', () => {
+        const count = selectedIds.size;
+        if (count === 0) return;
+        openModal({
+          title: `Delete ${count} ${count === 1 ? 'file' : 'files'}?`,
+          desc: 'This permanently removes the selected .acx files from this device.',
+          showInput: false,
+          confirmText: 'Delete',
+          danger: true,
+          onConfirm: () => {
+            files = files.filter(f => !selectedIds.has(f.id));
+            selectedIds.clear();
+            saveFiles();
+            updateSelectionBar();
+            toggleSelectMode(false);
+            showToast(`Deleted ${count} ${count === 1 ? 'file' : 'files'}`, 'success');
+          }
+        });
+      });
+
+      selEdit.addEventListener('click', () => {
+        if (selectedIds.size !== 1) return;
+        const [id] = selectedIds;
+        openEditor(id);
+      });
+
+      selRename.addEventListener('click', () => {
+        if (selectedIds.size !== 1) return;
+        const [id] = selectedIds;
+        const target = files.find(f => f.id === id);
+        if (!target) return;
+
+        openModal({
+          title: 'Rename File',
+          desc: 'The .acx suffix will be kept automatically.',
+          showInput: true,
+          inputValue: target.name,
+          placeholder: 'New file name',
+          confirmText: 'Save',
+          onConfirm: (val) => {
+            const renamed = normalizeAcxName(val);
+            if (!renamed) {
+              showToast('Name cannot be empty', 'error');
+              return true;
+            }
+            target.name = renamed;
+            target.updatedAt = Date.now();
+            saveFiles();
+            renderFiles();
+            showToast(`Renamed to ${renamed}`, 'success');
+          }
+        });
+      });
+
+      selShare.addEventListener('click', async () => {
+        const chosen = files.filter(f => selectedIds.has(f.id));
+        if (chosen.length === 0) return;
+
+        const fileObjects = chosen.map(f => {
+          const blob = new Blob([f.content || ''], { type: 'text/plain;charset=utf-8' });
+          return new File([blob], normalizeAcxName(f.name), { type: 'text/plain' });
+        });
+
+        // Use Web Share API with File objects when available (ideal on iOS Safari)
+        if (navigator.canShare && navigator.canShare({ files: fileObjects })) {
+          try {
+            await navigator.share({
+              files: fileObjects,
+              title: chosen.length === 1 ? chosen[0].name : `${chosen.length} ACX Files`
+            });
+            showToast('Shared successfully', 'success');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        // Fallback: trigger individual downloads
+        chosen.forEach((f, idx) => {
+          setTimeout(() => {
+            const blob = new Blob([f.content || ''], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = normalizeAcxName(f.name);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }, idx * 180);
+        });
+        showToast(`Downloaded ${chosen.length} .acx ${chosen.length === 1 ? 'file' : 'files'}`, 'success');
+      });
+
+      /* =========================================
+         CREATING SCREEN (EDITOR) LOGIC
+         ========================================= */
+      btnBack.addEventListener('click', returnToMenu);
+
+      btnDone.addEventListener('click', () => {
+        persistActiveEditorContent(true);
+        showToast('Saved ✔️', 'success');
+        editorView.classList.remove('active');
+        menuView.classList.add('active');
+        renderFiles();
+      });
+
+      editorTextarea.addEventListener('input', () => {
+        saveStatus.textContent = 'Saving...';
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => {
+          persistActiveEditorContent(true);
+        }, 350);
+      });
+
+      // Copy full text (with execCommand fallback for WebView/iFrame safety)
+      btnCopy.addEventListener('click', async () => {
+        const text = editorTextarea.value;
+        let copied = false;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch (_) {}
+        }
+
+        if (!copied) {
+          const prevStart = editorTextarea.selectionStart;
+          const prevEnd = editorTextarea.selectionEnd;
+          editorTextarea.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (_) {}
+          editorTextarea.setSelectionRange(prevStart, prevEnd);
+        }
+
+        const originalLabel = btnCopy.textContent;
+        btnCopy.textContent = copied ? 'Copied!' : 'Copy';
+        btnCopy.classList.toggle('accent-success', copied);
+        setTimeout(() => {
+          btnCopy.textContent = originalLabel;
+          btnCopy.classList.remove('accent-success');
+        }, 1200);
+      });
+
+      // Paste clipboard text at current cursor position
+      btnPaste.addEventListener('click', async () => {
+        let clipText = '';
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          try {
+            clipText = await navigator.clipboard.readText();
+          } catch (_) {
+            showToast('Clipboard blocked — long-press to paste', 'error');
+            return;
+          }
+        } else {
+          showToast('Long-press inside the box to paste', 'error');
+          return;
+        }
+
+        if (!clipText) {
+          showToast('Clipboard is empty');
+          return;
+        }
+
+        insertAtCursor(clipText, clipText.length);
+        persistActiveEditorContent(true);
+      });
+
+      /* =========================================
+         EXACT ACX WRITING TOOLS
+         ========================================= */
+      function insertAtCursor(text, cursorOffsetFromInsertStart) {
+        editorTextarea.focus();
+        const start = editorTextarea.selectionStart ?? editorTextarea.value.length;
+        const end = editorTextarea.selectionEnd ?? editorTextarea.value.length;
+        const before = editorTextarea.value.slice(0, start);
+        const after = editorTextarea.value.slice(end);
+
+        editorTextarea.value = before + text + after;
+        const newPos = start + (typeof cursorOffsetFromInsertStart === 'number' ? cursorOffsetFromInsertStart : text.length);
+        editorTextarea.setSelectionRange(newPos, newPos);
+        editorTextarea.focus();
+      }
+
+      function needsLeadingNewline() {
+        const start = editorTextarea.selectionStart ?? editorTextarea.value.length;
+        if (start === 0) return false;
+        return editorTextarea.value[start - 1] !== '\n';
+      }
+
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        // Prevent button tap from stealing focus before reading selection
+        btn.addEventListener('pointerdown', (e) => e.preventDefault());
+
+        btn.addEventListener('click', () => {
+          const tool = btn.dataset.tool;
+          const file = getActiveFile();
+
+          if (tool === 'emdash') {
+            // Inserts — and places cursor right after it
+            insertAtCursor('—', 1);
+          } else if (tool === 'section') {
+            // Counts sections added using the section button (per-file) and inserts `${n}. ——`
+            // Cursor strictly in the middle of the two em dashes: `1. —|—`
+            const currentCount = file
+              ? Math.max(file.sectionCount || 0, getHighestSectionNumber(editorTextarea.value))
+              : getHighestSectionNumber(editorTextarea.value);
+            const nextNum = currentCount + 1;
+            if (file) file.sectionCount = nextNum;
+
+            const prefix = needsLeadingNewline() ? '\n' : '';
+            const payload = `${prefix}${nextNum}. ——`;
+            // Position cursor right before the final em dash (between the two —s)
+            insertAtCursor(payload, payload.length - 1);
+          } else if (tool === 'divider') {
+            // Writes 19 em dashes and 2 new lines (one-line gap)
+            const prefix = needsLeadingNewline() ? '\n' : '';
+            const payload = `${prefix}${NINETEEN_EM_DASHES}\n\n`;
+            insertAtCursor(payload, payload.length);
+          } else if (tool === 'instruction') {
+            // Writes "- " with cursor right after it
+            const prefix = needsLeadingNewline() ? '\n' : '';
+            const payload = `${prefix}- `;
+            insertAtCursor(payload, payload.length);
+          } else if (tool === 'rule') {
+            // Writes "* " with cursor right after it
+            const prefix = needsLeadingNewline() ? '\n' : '';
+            const payload = `${prefix}* `;
+            insertAtCursor(payload, payload.length);
+          }
+
+          persistActiveEditorContent(true);
+        });
+      });
+
+      /* =========================================
+         INITIALIZE
+         ========================================= */
+      loadFiles();
+      renderFiles();
+    })();
+  </script>
+</body>
+</html>
